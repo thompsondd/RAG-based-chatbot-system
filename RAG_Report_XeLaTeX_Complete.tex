@@ -1,0 +1,1069 @@
+\documentclass[12pt,a4paper]{article}
+
+% XeLaTeX Configuration - USE THIS IN OVERLEAF
+% In Overleaf: Menu > Compiler > Select "XeLaTeX"
+\usepackage{fontspec}
+\usepackage{xunicode}
+\usepackage{xltxtra}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning}
+
+% Fonts - XeLaTeX handles Vietnamese automatically
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+% Use DejaVu Sans Mono for code listings - has full Vietnamese support
+\setmonofont{DejaVu Sans Mono}[Scale=0.9]
+
+% Page layout
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+% Hyperlink setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    citecolor=blue,
+}
+
+% Code listing setup
+% Use \rmfamily instead of \ttfamily for Vietnamese compatibility
+\lstset{
+    basicstyle=\rmfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    captionpos=b,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    keywordstyle=\bfseries\color{blue},
+    commentstyle=\itshape\color{green!60!black},
+    stringstyle=\color{red},
+    columns=flexible,
+    keepspaces=true
+}
+
+% Header and footer
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\thepage}
+\lhead{\leftmark}
+
+\begin{document}
+
+% ===========================
+% TITLE PAGE
+% ===========================
+\begin{titlepage}
+    \centering
+    
+    % University Logo Placeholder
+    \vspace*{0.5cm}
+    \includegraphics[width=0.25\textwidth]{bk_logo.png}
+    
+    % Or use this if logo file is missing:
+    % \fbox{\parbox{0.25\textwidth}{\centering \vspace{1.5cm} HCMUT LOGO \vspace{1.5cm}}}
+    
+    \vspace{0.5cm}
+    
+    {\large \textbf{VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY}}\\
+    \vspace{0.2cm}
+    {\large \textbf{HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY}}\\
+    \vspace{0.2cm}
+    {\large \textbf{FACULTY OF COMPUTER SCIENCE AND ENGINEERING}}
+    
+    \vspace{0.3cm}
+    \noindent\rule{12cm}{0.4pt}
+    
+    \vspace{2cm}
+    
+    {\LARGE \textbf{FINAL REPORT}}
+    
+    \vspace{0.5cm}
+    
+    {\Large \textbf{LARGE LANGUAGE MODELS}}\\
+    {\large (CO5317)}
+    
+    \vspace{1cm}
+    
+    {\huge \textbf{Report on RAG-based\\Chatbot System}}
+    
+    \vspace{0.5cm}
+    {\Large \textit{Vietnamese Legal Document Question Answering}}
+    
+    \vspace{1.5cm}
+    
+    \begin{flushleft}
+    \hspace{3cm}
+    \begin{tabular}{ll}
+    \textbf{Student Name:} & Nguyễn Huỳnh Hải Đăng \\[0.3cm]
+    \textbf{Student ID:} & 2570159 \\[0.3cm]
+    \textbf{Email:} & dang.nguyen1110.mscs@hcmut.edu.vn \\[0.3cm]
+    \textbf{Instructor:} & Assoc. Prof. Quản Thành Thơ \\
+    \end{tabular}
+    \end{flushleft}
+    
+    \vfill
+    
+    \vspace{0.3cm}
+    \noindent\rule{12cm}{0.4pt}
+    \vspace{0.3cm}
+    
+    {\large Ho Chi Minh City, \today}
+    
+\end{titlepage}
+
+% ===========================
+% ABSTRACT
+% ===========================
+\newpage
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+This report presents a comprehensive evaluation of an advanced Retrieval-Augmented Generation (RAG) system designed for Vietnamese legal document question-answering. The system processes banking regulations, specifically Circular 50/2024/TT-NHNN on online banking security. We implement and compare three retrieval approaches: (1) a baseline system using Vietnamese-SBERT embeddings, (2) an improved dense retrieval system using multilingual E5 embeddings, and (3) a hybrid system combining E5 embeddings with BM25 lexical search enhanced by PyVi Vietnamese tokenization.
+
+Our evaluation uses \textbf{150} question--answer pairs drawn from the first rows of \texttt{RES.xlsx} (the full workbook has approximately \textbf{2,746} questions; see Section~1.1); this subset demonstrates significant improvements over the baseline: +52.47\% in Cosine Similarity, +79.86\% in Jaccard Similarity, +47.28\% in Token Overlap, +42.57\% in BLEU Score, and +40.54\% in ROUGE-L. The hybrid approach leverages Reciprocal Rank Fusion (RRF) to combine semantic and lexical retrieval, achieving superior performance in accurately citing legal provisions while maintaining semantic relevance.
+
+Key contributions include: (1) a three-stage data preprocessing pipeline with legal structure-aware chunking, (2) hybrid retrieval architecture optimized for Vietnamese legal text, and (3) prompt engineering techniques for grounded generation with proper legal citations.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} Retrieval-Augmented Generation, Vietnamese NLP, Legal Document QA, Hybrid Search, BM25, Transformer Embeddings
+
+% ===========================
+% CODE AND DATA ACCESS - FOR EVALUATORS (Redesigned)
+% ===========================
+\vspace{0.8cm}
+\begin{center}
+\colorbox{blue!10}{%
+\begin{minipage}{0.92\textwidth}
+\vspace{0.4cm}
+\begin{center}
+{\Large\textbf{\textcolor{blue!70!black}{Code \& Data Access}}}
+
+\vspace{0.2cm}
+{\small\textit{All resources publicly available for reproduction and evaluation}}
+\end{center}
+
+\vspace{0.5cm}
+
+% GitHub Repository
+\noindent\textcolor{blue!70!black}{\rule{0.95\textwidth}{0.5pt}}
+
+\vspace{0.3cm}
+\noindent\textbf{\large \textcolor{blue!70!black}{$\triangleright$ Source Code Repository}}
+
+\vspace{0.2cm}
+\noindent\href{https://github.com/thompsondd/RAG-based-chatbot-system.git}{\textcolor{blue}{\texttt{github.com/thompsondd/RAG-based-chatbot-system}}}
+
+\vspace{0.15cm}
+\noindent{\small\textit{Complete implementation, notebooks, evaluation scripts, and documentation}}
+
+\vspace{0.5cm}
+
+% Google Drive
+\noindent\textcolor{blue!70!black}{\rule{0.95\textwidth}{0.5pt}}
+
+\vspace{0.3cm}
+\noindent\textbf{\large \textcolor{blue!70!black}{$\triangleright$ Dataset \& Pre-computed Indexes}}
+
+\vspace{0.2cm}
+\noindent\href{https://drive.google.com/drive/folders/1L8lZ2gAIZPFRIMEj14DVN0IKkMhEyoSI}{\textcolor{blue}{\texttt{drive.google.com/drive/folders/1L8lZ2...}}}
+
+\vspace{0.15cm}
+\noindent{\small\textit{Vietnamese legal Q\&A dataset (2,746 pairs), FAISS indexes, embeddings}}
+
+\vspace{0.5cm}
+
+% Quick Start
+\noindent\textcolor{blue!70!black}{\rule{0.95\textwidth}{0.5pt}}
+
+\vspace{0.3cm}
+\begin{center}
+{\small\textbf{Quick Start:} Section 3.3 (Reproduction) $\vert$ Section 3.4 (Resource Details)}
+\end{center}
+
+\vspace{0.3cm}
+\end{minipage}%
+}
+\end{center}
+
+% ===========================
+% TABLE OF CONTENTS
+% ===========================
+\newpage
+\tableofcontents
+
+\newpage
+
+% ===========================
+% MAIN CONTENT
+% ===========================
+
+\section{Data Exploration and Processing}
+
+\subsection{Dataset Exploration and Analysis}
+
+The questions and reference answers are stored in \texttt{RES.xlsx}. The workbook contains approximately \textbf{2,746} question--answer rows; for all experiments reported here we evaluate only the \textbf{first 150 data rows} (subset), obtained by passing \texttt{--max-rows 150} to the evaluation scripts or an equivalent row cap in the evaluation pipeline. The content focuses on banking regulations, primarily Circular 50/2024/TT-NHNN on safety and security for online banking services.
+
+\subsubsection{Document Statistics (evaluation subset, $N{=}150$)}
+
+The following descriptive statistics were computed on the \textbf{150 evaluated} question--answer pairs (not necessarily on every row of the workbook):
+
+\begin{itemize}
+    \item \textbf{Number of evaluated questions:} 150
+    \item \textbf{Average question length:} 29.3 words
+    \item \textbf{Average ground truth answer length:} 322.1 words
+    \item \textbf{Maximum answer length:} 1,025 words (requiring strong long-form generation capabilities)
+\end{itemize}
+
+\subsubsection{Question Types and Difficulty}
+
+The dataset can be categorized into three difficulty levels:
+
+\begin{enumerate}
+    \item \textbf{Definition Questions (Low-Medium Difficulty):} Require extracting precise concepts from specific legal articles.
+    
+    \textit{Example:} ``How does Circular 50/2024/TT-NHNN define the term 'database management system'?''
+    
+    \item \textbf{Enumeration and Process Questions (Medium Difficulty):} Require comprehensive synthesis of conditions/standards from legal text.
+    
+    \textit{Example:} ``Starting from January 1, 2025, what are the minimum five security measures that banks must implement to protect customer data?''
+    
+    \item \textbf{Complex Questions Requiring Absolute Accuracy (High Difficulty):} Demand precise recall of numbers (e.g., ``maximum 10 times'', ``02 minutes'') or exact legal document identifiers (e.g., ``123/2024/ND-CP''). Pure semantic retrieval systems often fail to capture these identifiers accurately.
+\end{enumerate}
+
+\subsection{Data Format and Structure}
+
+Before describing the processing pipeline, it is essential to understand the structure and format of the data at each stage. This section provides detailed explanations with visual examples.
+
+\subsubsection{Raw Data Format (export\_1)}
+
+The raw dataset consists of 16,439 text files extracted from Vietnamese legal documents. Each file contains:
+
+\begin{itemize}
+    \item \textbf{File naming convention:} \texttt{<document\_id>\_<section\_number>.txt}
+    \item \textbf{Content structure:} Unprocessed legal text with metadata, main content, and appendices mixed together
+    \item \textbf{Encoding:} UTF-8 with potential encoding issues (special characters, zero-width spaces)
+    \item \textbf{Line breaks:} Inconsistent line break patterns due to PDF extraction
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/raw_data.png}}
+\caption{Sample of Raw Data from export\_1 - Note the inconsistent formatting, metadata markers (---), and mixed content structure}
+\label{fig:raw_data}
+\end{figure}
+
+\textbf{Common issues in raw data:}
+\begin{enumerate}
+    \item Unicode anomalies: \texttt{ZERO WIDTH SPACE (U+200B)}, \texttt{NON-BREAKING SPACE (U+00A0)}
+    \item Broken sentences across lines: ``Điều 15. Ngân hàng phải'' [newline] ``thực hiện các biện pháp bảo mật''
+    \item Mixed metadata sections without clear delimiters
+    \item Tables embedded as plain text with irregular spacing
+\end{enumerate}
+
+\subsubsection{Cleaned Data Format (export\_1\_cleaned)}
+
+After Stage 1 processing (\texttt{clean\_documents.py}), files are normalized:
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/cleaned_data.png}}
+\caption{Sample of Cleaned Data - Unicode normalized, line breaks fixed, metadata separated with clear markers}
+\label{fig:cleaned_data}
+\end{figure}
+
+\textbf{Key improvements:}
+\begin{itemize}
+    \item All text normalized to NFKC Unicode form
+    \item Sentences properly joined (no mid-sentence line breaks)
+    \item Metadata sections clearly marked: \texttt{--- METADATA START ---}, \texttt{--- METADATA END ---}
+    \item Consistent whitespace (max 2 consecutive blank lines)
+\end{itemize}
+
+\subsubsection{Split Data Format (export\_final)}
+
+After Stage 2 processing (\texttt{split\_documents\_v2.py}), each cleaned legal document is split into \textbf{three parallel text layers} stored under \texttt{export\_final/}. Stage~3 then materialises \textbf{structured tables} under \texttt{export\_final/tables/}. The roles are:
+
+\begin{description}
+  \item[\textbf{Header} (\texttt{header/})] The \emph{front matter} of the act: issuing body, document number, dates, title lines, and other preamble text \textbf{from the start of the file up to (but not including)} the first line that matches a high-level legal instrument pattern (e.g.\ circular, decree, law) used as the ``official heading'' of the norm. Headers answer ``\emph{which} document is this?'' and support correct citations in answers.
+  \item[\textbf{Body} (\texttt{body/})] The \emph{core regulatory text}: chapters, articles, clauses, definitions, and obligations---everything from that official heading until the splitter detects material that belongs in add-ons. The body is what most retrieval chunks are built from for substantive Q\&A.
+  \item[\textbf{Addons} (\texttt{addons/})] \emph{Supplementary material after the main text}: annexes, forms, checklists, metadata blocks delimited by \texttt{---\,\ldots\,---}, lines starting with form identifiers such as \texttt{Mẫu số} (template number headings), and raw \emph{table-like} blocks detected by heuristics (e.g.\ vertical tables starting with \texttt{STT}). Addons are still legally binding but are separated so they do not interrupt article-level chunking of the body.
+  \item[\textbf{Tables} (\texttt{tables/})] Not a fourth copy of the law, but \textbf{structured extracts} of tabular content found inside add-on (and optionally other) sections. \texttt{reformat\_tables\_v2.py} writes one JSON file per table (\texttt{headers}, \texttt{rows}, identifiers) and replaces the original ASCII table in the add-on text with a compact \texttt{[TABLE\_REF:\ldots]} marker. At retrieval time, table JSON can be rendered back to plain text (e.g.\ via \texttt{legal\_rag/tables.py}) so dense and lexical retrievers can match both narrative law and grid-style obligations.
+\end{description}
+
+\paragraph{Header Files (export\_final/header/)}
+Contains document metadata and preamble including document ID, type, issuing body, dates, and summary.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/cleaned_data_header.png}}
+\caption{Sample Header File - Structured metadata for document identification and citation}
+\label{fig:header}
+\end{figure}
+
+\paragraph{Body Files (export\_final/body/)}
+Contains the main legal content structured by chapters and articles (Chapter, Section, Article, Clause hierarchy).
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/cleaned_data_body.png}}
+\caption{Sample Body File - Legal articles with clear hierarchical structure (Chapter, Section, Article, Clause)}
+\label{fig:body}
+\end{figure}
+
+\paragraph{Addons Files (export\_final/addons/)}
+Contains appendices, forms, and tables:
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/cleaned_data_addons.png}}
+\caption{Sample Addons File - Before table extraction, contains forms and appendices}
+\label{fig:addons_before}
+\end{figure}
+
+\subsubsection{Table Format (export\_final/tables/)}
+
+After Stage 3 processing (\texttt{reformat\_tables\_v2.py}), tables are extracted to structured JSON format with fields for table ID, type, headers, rows, and metadata.
+
+\begin{lstlisting}[caption=JSON Table Structure (Generic Example)]
+{
+  "table_id": "document_id_table_1",
+  "table_type": "vertical",
+  "document_id": "50_2024_TT_NHNN",
+  "headers": ["Column1", "Column2", "Column3", "Column4"],
+  "rows": [
+    ["Row1_Col1", "Row1_Col2", "Row1_Col3", "Row1_Col4"],
+    ["Row2_Col1", "Row2_Col2", "Row2_Col3", "Row2_Col4"],
+    ["Row3_Col1", "Row3_Col2", "Row3_Col3", "Row3_Col4"]
+  ],
+  "metadata": {
+    "source_file": "document_addon_1.txt",
+    "extraction_date": "2026-04-19",
+    "table_position": 1
+  }
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/cleaned_data_tables.png}}
+\caption{Sample JSON Table Output - Structured format enables precise information retrieval (actual Vietnamese legal table)}
+\label{fig:table_json}
+\end{figure}
+
+\textbf{After extraction, the addons file is updated with reference markers:}
+
+\begin{lstlisting}[caption=Addons File After Table Extraction]
+Appendix 1: List of security criteria
+
+[TABLE_REF: 50_2024_TT_NHNN_table_1.json]
+
+Note: The above criteria are applied from 01/01/2025.
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.9\textwidth]{dataset_samples/cleaned_data_addons.png}}
+\caption{Addons File After Table Extraction - Tables replaced with reference markers linking to JSON files}
+\label{fig:addons_after}
+\end{figure}
+
+\subsubsection{Question-Answer Dataset Format (RES.xlsx)}
+
+\texttt{RES.xlsx} is an Excel workbook with \textbf{one row per question}. In our project the file contains approximately \textbf{2,746} rows; the evaluation code loads the sheet with \texttt{pandas.read\_excel} and, when \texttt{max\_rows} is set, keeps only the first $N$ rows via \texttt{df.head(max\_rows)}---we use $N{=}150$ for the reported runs.
+
+\begin{table}[H]
+\centering
+\caption{RES.xlsx columns used by the evaluation pipeline}
+\label{tab:qa_format}
+\begin{tabular}{@{}lp{10cm}@{}}
+\toprule
+\textbf{Column (as in file)} & \textbf{Role in evaluation} \\
+\midrule
+\texttt{Câu Hỏi} & Vietnamese legal question text (input to retrieval + LLM) \\
+\texttt{Trả lời} & Reference answer used as ground truth for metrics \\
+\textit{(other columns)} & Any additional columns in the workbook are ignored by the scripts unless extended \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+% \fbox{\includegraphics[width=0.9\textwidth]{images/qa_dataset_sample.png}}
+\caption{Sample Question-Answer Pairs from RES.xlsx - Shows diversity in question types and complexity}
+\label{fig:qa_dataset}
+\end{figure}
+
+\subsubsection{Processed Chunks Format (chunks.pkl)}
+
+After tier-based chunking, data is stored as serialized Python objects containing chunk ID, document ID, section reference, content text, and metadata.
+
+\begin{lstlisting}[language=Python, caption=Chunk Data Structure (Schema)]
+@dataclass
+class Chunk:
+    chunk_id: str                    # Unique identifier
+    document_id: str                 # Source document
+    section: str                     # Chapter/Section/Article
+    content: str                     # Actual text content
+    metadata: Dict[str, Any]         # Additional info
+    
+# Example chunk (generic structure)
+{
+  "chunk_id": "document_id_chunk_15",
+  "document_id": "50_2024_TT_NHNN",
+  "section": "Article 15",
+  "content": "Article 15. Security requirements for data...",
+  "metadata": {
+    "chapter": "CHAPTER III",
+    "word_count": 287,
+    "tier": "B"
+  }
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+% \fbox{\includegraphics[width=0.9\textwidth]{images/chunks_structure.png}}
+\caption{Visualization of Chunk Structure - Shows how documents are segmented with contextual metadata (actual Vietnamese legal chunks)}
+\label{fig:chunks}
+\end{figure}
+
+\subsection{Data Processing Pipeline}
+
+\subsubsection{Pipeline Overview}
+
+Our improved system implements a three-stage sequential processing pipeline to standardize and clean legal text before feeding it into the RAG system:
+
+\begin{center}
+\texttt{Raw Dataset (export\_1) $\rightarrow$ [1] Cleaning $\rightarrow$ [2] Splitting $\rightarrow$ [3] Table Reformatting $\rightarrow$ Final Dataset}
+\end{center}
+
+\subsubsection{Stage 1: Document Cleaning}
+
+\begin{itemize}
+    \item \textbf{Script:} \texttt{clean\_documents.py}
+    \item \textbf{Key Functions:}
+    \begin{itemize}
+        \item Unicode normalization (NFKC), removing zero-width characters and non-breaking spaces
+        \item Fixing broken line breaks: detecting and rejoining sentences split across lines
+        \item Identifying and separating metadata sections (e.g., ``--- ADDITIONAL INFO ---'', ``--- TABLE OF CONTENTS ---'')
+        \item Normalizing whitespace and limiting blank lines (max\_blank\_lines=2)
+    \end{itemize}
+    \item \textbf{Input:} \texttt{Dataset/export\_1/*.txt} (16,439 raw files)
+    \item \textbf{Output:} \texttt{Dataset/export\_1\_cleaned/*.txt}
+\end{itemize}
+
+\subsubsection{Stage 2: Document Splitting}
+
+\begin{itemize}
+    \item \textbf{Script:} \texttt{split\_documents\_v2.py}
+    \item \textbf{Key Functions:}
+    \begin{itemize}
+        \item Identifying boundaries between sections: \texttt{header} (document metadata), \texttt{body} (main content), \texttt{addons} (appendices, forms)
+        \item Using regex patterns to detect legal document keywords: \texttt{DECISION}, \texttt{CIRCULAR}, \texttt{DECREE}, \texttt{LAW}, etc.
+        \item Table detection based on STT patterns (vertical tables) and horizontal structure
+        \item Multi-process parallel processing with \texttt{ProcessPoolExecutor} for efficiency
+    \end{itemize}
+    \item \textbf{Input:} \texttt{Dataset/export\_1\_cleaned/*.txt}
+    \item \textbf{Output:} 
+    \begin{itemize}
+        \item \texttt{Dataset/export\_final/header/*.txt}
+        \item \texttt{Dataset/export\_final/body/*.txt}
+        \item \texttt{Dataset/export\_final/addons/*.txt}
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Stage 3: Table Reformatting}
+
+\begin{itemize}
+    \item \textbf{Script:} \texttt{reformat\_tables\_v2.py}
+    \item \textbf{Key Functions:}
+    \begin{itemize}
+        \item Detecting all tables in addon files
+        \item Exporting tables to structured JSON format (\texttt{table\_id}, \texttt{table\_type}, \texttt{headers}, \texttt{rows})
+        \item Replacing original tables with reference markers in text files (e.g., \texttt{[TABLE\_REF: \{filename\}\_table\_1.json]})
+    \end{itemize}
+    \item \textbf{Input:} \texttt{Dataset/export\_final/addons/*.txt}
+    \item \textbf{Output:} \texttt{Dataset/export\_final/tables/*.json}
+\end{itemize}
+
+\subsubsection{Comparison with Baseline}
+
+The baseline system (implemented in \texttt{Baseline.ipynb} and \texttt{build\_faiss\_baseline.py}) simply uses \texttt{RecursiveCharacterTextSplitter} (chunk\_size=2000, overlap=50) on raw text without any cleaning, splitting, or table detection stages. This leads to:
+
+\begin{itemize}
+    \item Noisy text (incorrect line breaks, special characters)
+    \item Legal articles cut mid-sentence (loss of context)
+    \item Tables not properly processed (difficult to retrieve)
+\end{itemize}
+
+\subsubsection{Improved Approach: Tier-based Legal Chunking}
+
+After obtaining clean and well-structured data from the three stages above, the system applies an intelligent chunking strategy (\texttt{legal\_rag/chunking.py}):
+
+\begin{itemize}
+    \item \textbf{Tier A (Short Documents):} Combine entire document into one chunk
+    \item \textbf{Tier B (Legal Structure Parsing):} Identify semantic tags like \texttt{CHAPTER}, \texttt{Section}, \texttt{Article} to split chunks at logical boundaries
+    \item \textbf{Tier C (Context-aware Headers):} Automatically attach context prefixes (e.g., ``Document: \{doc\_id\} | Section: \{section\}'')
+    \item \textbf{Table Handling:} JSON tables are rendered to plain text using \texttt{legal\_rag/tables.py}
+\end{itemize}
+
+\section{Methods to Improve RAG vs Baseline}
+
+\subsection{Improved Embedding Selection and Retrieval (Hybrid Retriever)}
+
+\subsubsection{Weaknesses of the Baseline}
+
+The baseline system (\texttt{eval\_baseline.py}) relies on the \texttt{keepitreal/vietnamese-sbert} embedding model, which is relatively basic and trained monolingually. It often struggles with complex or unusually structured questions. The architecture uses only semantic retrieval (FAISS dense vectors), making it prone to missing important identifier keywords. In legal documents, a single-digit error in a circular or decree name can lead to completely incorrect LLM output.
+
+\subsubsection{Improvement Strategies}
+
+\paragraph{1. Dense Embedding Upgrade}
+
+\begin{itemize}
+    \item Replace \texttt{vietnamese-sbert} with \texttt{intfloat/multilingual-e5-small} (configured in \texttt{legal\_rag/embedding.py})
+    
+    \item \textbf{Technical Foundation:} The E5 model family (Embeddings from bidirectional Encoder representations) is based on weakly-supervised contrastive pre-training \cite{wang2022text}. Despite being compact (384 dimensions) for fast computation, E5-small delivers significantly better multilingual semantic representation (including Vietnamese).
+    
+    \item \textbf{Asymmetric Retrieval Optimization:} A key feature of E5 is the use of specific prefixes: \texttt{query:} for questions and \texttt{passage:} for documents in the database. This provides vocabulary bias, guiding the model to distinguish the geometric vector space between concise ``questions'' and detailed ``contexts'', thereby increasing cosine similarity accuracy.
+\end{itemize}
+
+\paragraph{2. Lexical Retrieval Integration (BM25 + PyVi)}
+
+\begin{itemize}
+    \item While dense retrieval excels at semantic understanding, legal documents demand absolute precision (exact match) for article identifiers, agency names, and numerical data.
+    
+    \item \textbf{Algorithm:} The classic \textbf{BM25} (Best Matching 25) algorithm \cite{robertson2009probabilistic} addresses this weakness. Unlike standard TF-IDF, BM25 solves term frequency saturation and document length normalization, avoiding unreasonably high scores for long documents.
+    
+    \item \textbf{Vietnamese Optimization:} Linguistically, Vietnamese is an analytic language where vocabulary often consists of multiple separated syllables. Therefore, the system must integrate \textbf{PyVi} (VietnameseWordTokenizer). This preserves compound words (e.g., ``ngân hàng'' becomes ``ngân\_hàng''), helping BM25 calculate accurate term frequency (TF) without noise.
+\end{itemize}
+
+\paragraph{3. Fusion via Reciprocal Rank Fusion (RRF)}
+
+\begin{itemize}
+    \item The system applies \textbf{Reciprocal Rank Fusion} (\texttt{legal\_rag/hybrid.py}) to combine both approaches (Hybrid Retrieval) \cite{cormack2009reciprocal}.
+    
+    \item \textbf{Mathematical Advantage:} Why not simply add scores (score-based fusion)? Because cosine scores from dense retrieval and TF scores from sparse retrieval have completely different statistical distributions. Normalization for score addition is extremely risky and data-dependent. RRF is an unsupervised algorithm that combines based on \textit{rank} rather than scores using the formula: 
+    \begin{equation}
+    \text{Score} = \frac{1}{k + \text{rank}}
+    \end{equation}
+    where $k=60$ is a constant. As a result, legal documents that are both semantically relevant and contain exact keywords are automatically pushed to the top.
+\end{itemize}
+
+\subsection{Prompt Engineering for LLM}
+
+One major limitation of basic RAG is that LLMs often experience ``hallucination'' or provide generic answers. The new approach focuses on the concept of \textbf{Grounded Generation} (generation based on evidence) \cite{lewis2020retrieval}.
+
+\subsubsection{Baseline Prompt (Version 1)}
+
+The baseline system uses a simple prompt structure:
+
+\begin{quote}
+\textit{Hướng dẫn hệ thống:}
+
+Bạn là một chuyên gia tư vấn pháp luật Việt Nam. Nhiệm vụ của bạn là trả lời câu hỏi dựa trên các văn bản pháp luật được cung cấp với format chuyên nghiệp.
+
+\textbf{QUAN TRỌNG - Cấu trúc câu trả lời:}
+\begin{enumerate}
+\item Bắt đầu bằng: ``Căn cứ theo [Điều X Văn bản Y] quy định về [chủ đề]...''
+\item Liệt kê các quy định chính với dấu gạch đầu dòng (-)
+\item Trích dẫn chính xác điều, khoản, điểm, văn bản (nếu có)
+\item Kết thúc bằng phần ``Lưu ý:'' về thời gian có hiệu lực (nếu văn bản có thông tin này)
+\end{enumerate}
+
+\textit{Ví dụ format:}
+
+Căn cứ theo Điều 15 Thông tư 50/2024/TT-NHNN quy định về hệ thống giám sát như sau:
+\begin{itemize}
+\item [Quy định 1]
+\item [Quy định 2]
+\end{itemize}
+
+Lưu ý: [Thông tin về hiệu lực thi hành nếu có]
+
+\vspace{0.3cm}
+
+\textit{Đầu vào:}
+
+Context: \{context\}
+
+Question: \{question\}
+\end{quote}
+
+This baseline prompt is simple but lacks specific anti-hallucination instructions and detailed citation requirements.
+
+\subsubsection{Improved Prompt (Version 2 - Official)}
+
+The improved system uses a more sophisticated prompt with explicit grounding requirements:
+
+\begin{quote}
+\textit{Hướng dẫn hệ thống:}
+
+Bạn là trợ lý pháp lý Việt Nam. Chỉ được sử dụng thông tin trong CONTEXT, không dùng kiến thức bên ngoài. Mục tiêu là TRÍCH XUẤT ĐẦY ĐỦ quy định liên quan, không trả lời tóm tắt thiếu ý. Nếu câu hỏi nêu rõ số hiệu văn bản (ví dụ 02/2025/TT-NHNN), phải ưu tiên văn bản đó làm căn cứ chính. Chỉ dùng văn bản khác khi CONTEXT thể hiện rõ là văn bản liên quan trực tiếp (sửa đổi, dẫn chiếu, điều kiện áp dụng). Nếu điều khoản có danh sách điểm/khoản (a, b, c... hoặc 1, 2, 3...), phải liệt kê đủ các ý liên quan đến câu hỏi; không được bỏ sót. Không tự thêm nội dung không có trong CONTEXT. Không dùng tiếng Anh trong tiêu đề/nội dung trả lời. Nếu dữ liệu thiếu, nêu rõ phần thiếu và viết đúng câu: ``Không đủ dữ liệu trong CONTEXT.'' Luôn gắn trích dẫn nguồn dạng [1], [2], ... cho từng ý quan trọng.
+
+\vspace{0.3cm}
+
+\textit{Yêu cầu trả lời:}
+\begin{enumerate}
+\item Mở đầu bằng câu ``Căn cứ...'' và nêu đúng văn bản + điều/khoản/điểm chính.
+\item Trả lời đúng trọng tâm câu hỏi, theo hướng trích xuất quy định:
+   \begin{itemize}
+   \item Nếu hỏi ``trường hợp nào/điều kiện nào/nghĩa vụ gì'' $\Rightarrow$ liệt kê đầy đủ từng trường hợp/điều kiện/nghĩa vụ.
+   \item Nếu hỏi kèm ``quy định/thủ tục như thế nào'' $\Rightarrow$ nêu thêm phần thủ tục, trình tự, lưu ý áp dụng (nếu có trong CONTEXT).
+   \end{itemize}
+\item Nếu câu hỏi đề cập nhiều khía cạnh, trả lời đủ tất cả; không bỏ sót câu hỏi con nào.
+\item Kết thúc bằng ``Tóm lại:'' để tổng kết quy định chính (1--2 câu).
+\item KHÔNG xuất ra phần suy nghĩ (\texttt{<think>}), CHỈ xuất ra câu trả lời cuối cùng theo đúng yêu cầu trên.
+\end{enumerate}
+
+\vspace{0.3cm}
+
+\textit{Đầu vào:}
+
+CONTEXT: \{formatted\_context\}
+
+Câu hỏi: \{question\}
+\end{quote}
+
+\subsubsection{Key Improvements in Prompt V2}
+
+Comparing the baseline prompt with the improved prompt reveals several critical enhancements:
+
+\begin{itemize}
+    \item \textbf{Explicit Grounding Requirements:} Version 2 explicitly states ``Chỉ được sử dụng thông tin trong CONTEXT, không dùng kiến thức bên ngoài'' (Only use information from CONTEXT, do not use external knowledge), preventing the model from hallucinating facts not present in retrieved documents. The baseline prompt lacks this strong constraint.
+    
+    \item \textbf{Document Prioritization:} When a question mentions a specific document number (e.g., ``Thông tư 50/2024/TT-NHNN''), V2 instructs ``phải ưu tiên văn bản đó làm căn cứ chính'' (must prioritize that document as the main basis), ensuring answers cite the correct legal source. The baseline has no such instruction.
+    
+    \item \textbf{Completeness Enforcement:} V2 requires ``phải liệt kê đủ các ý liên quan đến câu hỏi; không được bỏ sót'' (must list all relevant points; do not omit any) when provisions contain enumerated lists. This prevents incomplete answers that miss critical clauses.
+    
+    \item \textbf{Structured Citation Format:} Mandatory source references ``Luôn gắn trích dẫn nguồn dạng [1], [2], ...'' (Always attach source citations like [1], [2], ...) anchor every important point to its legal source, enabling verification and preventing phantom citations.
+    
+    \item \textbf{Anti-Hallucination Prohibition:} Explicit ban ``KHÔNG xuất ra phần suy nghĩ (<think>)'' (DO NOT output reasoning sections) and requirement to state ``Không đủ dữ liệu trong CONTEXT'' (Insufficient data in CONTEXT) when information is missing, rather than fabricating plausible but incorrect answers.
+    
+    \item \textbf{Professional Answer Structure:} Enforced opening ``Mở đầu bằng câu 'Căn cứ...' '' (Begin with ``Based on...'') and closing ``Kết thúc bằng 'Tóm lại:' '' (End with ``In summary:'') with structured enumeration between, matching the format of official legal interpretations.
+    
+    \item \textbf{Context Pre-processing:} The improved system preprocesses context retrieved from Top-K chunks before insertion: cleaning line breaks, normalizing whitespace, and removing metadata noise. This reduces token count and protects the attention mechanism of compact LLM models (Qwen1.5-1.8B).
+\end{itemize}
+
+These improvements implement the concept of \textbf{Grounded Generation} \cite{lewis2020retrieval}, where the model is explicitly constrained to generate answers based only on retrieved evidence, with mandatory citation of sources.
+
+\subsection{Quantitative Results and Real-world Improvements}
+
+Based on quantitative evaluation of \textbf{150} questions from \texttt{RES.xlsx} (\texttt{rag\_baseline\_metrics\_*.csv}, \texttt{results\_faiss\_only\_*.csv}, \texttt{results\_hybrid\_pyvi\_*.csv}), we demonstrate that these improvements bring remarkable accuracy to the Vietnamese RAG system.
+
+\begin{table}[H]
+\centering
+\caption{Performance Comparison Across Three Systems}
+\label{tab:results}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Baseline} & \textbf{FAISS (E5)} & \textbf{Hybrid} & \textbf{\% Change} \\
+ & \textbf{(v-sbert)} &  & \textbf{(E5+BM25)} & \textbf{vs Baseline} \\
+\midrule
+Cosine Similarity & 0.6047 $\pm$ 0.141 & 0.9234 $\pm$ 0.026 & 0.9221 $\pm$ 0.029 & \textbf{+52.47\%} \\
+Jaccard Similarity & 0.1619 $\pm$ 0.071 & 0.2889 $\pm$ 0.115 & 0.2912 $\pm$ 0.120 & \textbf{+79.86\%} \\
+Token Overlap & 0.2032 $\pm$ 0.109 & 0.2886 $\pm$ 0.170 & 0.2993 $\pm$ 0.166 & \textbf{+47.28\%} \\
+BLEU Score & 0.1524 $\pm$ 0.108 & 0.1992 $\pm$ 0.172 & 0.2173 $\pm$ 0.163 & \textbf{+42.57\%} \\
+ROUGE-L & 0.1694 $\pm$ 0.083 & 0.2309 $\pm$ 0.136 & 0.2381 $\pm$ 0.125 & \textbf{+40.54\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Analysis of Superior Performance}
+
+\begin{itemize}
+    \item \textbf{Quantum Leap in Cosine Similarity (+52.47\%):} This improvement is primarily due to the powerful \texttt{intfloat/multilingual-e5-small} model combined with the \textbf{Legal Tier Chunking} strategy.
+    
+    \item \textbf{BM25 Defines Vocabulary Precision:} Jaccard Similarity (word overlap ratio) increased nearly 80\% from baseline to hybrid system. Legal vocabulary, parameters, and provisions in answers become increasingly accurate and similar to ground truth.
+    
+    \item \textbf{BLEU Score (+42.57\%):} Evaluates n-gram accuracy. This score shows that the RAG model generates sentences increasingly similar to legal writing style without structural distortion.
+\end{itemize}
+
+\subsubsection{Interesting Trade-off}
+
+While BLEU and Jaccard scores increase in the Hybrid PyVi system compared to FAISS Only (E5), the Cosine Similarity metric slightly decreases (0.9234 to 0.9221). This occurs because the Hybrid model sometimes selects documents that precisely match numbers (lexical) but are overall less ``comprehensive'' in meaning than dense retrieval. This is a necessary trade-off to achieve correctness in legal data.
+
+\section{Experimental Setup and Reproducibility}
+
+\subsection{System Architecture}
+
+The report is presented with a clear three-part logical structure: Data $\rightarrow$ Algorithms $\rightarrow$ Results. Below is a flowchart summarizing the architecture of the improved (Hybrid) RAG system:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    box/.style={rectangle, draw, text width=3cm, text centered, rounded corners, minimum height=1cm},
+    process/.style={rectangle, draw, text width=3.5cm, text centered, minimum height=1cm, fill=blue!10},
+    result/.style={rectangle, draw, text width=3cm, text centered, rounded corners, minimum height=1cm, fill=green!10}
+]
+
+% Query
+\node[box, fill=cyan!10] (query) {User Query};
+
+% Retrieval
+\node[process, below of=query, xshift=-2cm] (dense) {Dense Retriever \\ E5-small 384d};
+\node[process, below of=query, xshift=2cm] (bm25) {BM25 Retriever \\ PyVi Tokenizer};
+
+\draw[->] (query) -- (dense);
+\draw[->] (query) -- (bm25);
+
+% Top-K results
+\node[box, below of=dense] (dense100) {Top-100 \\ Dense Results};
+\node[box, below of=bm25] (bm25100) {Top-100 \\ BM25 Results};
+
+\draw[->] (dense) -- (dense100);
+\draw[->] (bm25) -- (bm25100);
+
+% RRF Fusion
+\node[process, below of=dense100, xshift=2cm, fill=yellow!20] (rrf) {RRF Algorithm \\ k=60};
+\draw[->] (dense100) -- (rrf);
+\draw[->] (bm25100) -- (rrf);
+
+\node[box, below of=rrf] (topk) {Top-5 \\ Fused Results};
+\draw[->] (rrf) -- (topk);
+
+% Generation
+\node[process, below of=topk, fill=pink!20] (context) {Build Context \\ from Top-5 Chunks};
+\draw[->] (topk) -- (context);
+
+\node[process, below of=context, fill=pink!20] (prompt) {System Prompt + \\ Context + Question};
+\draw[->] (context) -- (prompt);
+
+\node[process, below of=prompt, fill=pink!20] (llm) {LLM \\ Qwen-1.5-1.8B};
+\draw[->] (prompt) -- (llm);
+
+% Answer
+\node[result, below of=llm] (answer) {Final Answer};
+\draw[->] (llm) -- (answer);
+
+\end{tikzpicture}
+\caption{Hybrid RAG System Architecture}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Source Code Structure}
+
+To help readers understand the implementation, below is the directory structure for data processing and evaluation:
+
+\begin{lstlisting}[caption=Project Directory Structure]
+project/
+├── clean_documents.py           # Step 1: Text cleaning
+├── split_documents_v2.py        # Step 2: Section splitting
+├── reformat_tables_v2.py        # Step 3: Export tables to JSON
+├── notebooks/
+│   ├── chunk_and_embed_chunk.ipynb  # Build improved indexes
+│   └── Baseline.ipynb           # Baseline RAG system demo
+├── legal_rag/
+│   ├── chunking.py              # Tier-based chunking
+│   ├── embedding.py             # E5-small dense indexer
+│   ├── bm25.py                  # BM25 + char n-gram tokenizer
+│   ├── hybrid.py                # RRF fusion
+│   ├── tables.py                # Table rendering
+│   ├── indexes/                 # Generated by notebook
+│   │   ├── embeddings.npy
+│   │   ├── chunks.pkl
+│   │   ├── bm25_tokens_*.npy
+│   │   └── config.pkl
+│   └── evaluation/
+│       ├── pipeline.py          # Evaluation framework
+│       └── scripts/
+│           ├── build_faiss_baseline.py
+│           ├── eval_baseline.py
+│           ├── eval_faiss_only.py
+│           └── eval_hybrid_pyvi.py
+\end{lstlisting}
+
+\subsection{Detailed Reproduction Instructions}
+
+To ensure results can be verified, below are detailed steps to install and run the system on a Linux/Ubuntu environment with GPU support:
+
+\subsubsection{Step 1: Environment Setup}
+
+The system uses the \texttt{uv} package manager to ensure library speed and consistency.
+
+\begin{lstlisting}[language=bash]
+cd /path/to/project
+uv sync
+\end{lstlisting}
+
+\subsubsection{Step 2: Data Processing from Raw to Final}
+
+\begin{lstlisting}[language=bash]
+# Step 1: Text cleaning
+python clean_documents.py -i Dataset/export_1 \
+                         -o Dataset/export_1_cleaned
+
+# Step 2: Split into header/body/addons
+python split_documents_v2.py Dataset/export_1_cleaned \
+                             Dataset/export_final
+
+# Step 3: Convert tables to JSON
+python reformat_tables_v2.py Dataset/export_final/addons \
+                            Dataset/export_final/addons
+\end{lstlisting}
+
+\subsubsection{Step 3: Build Improved System Indexes}
+
+After data processing completes, build the improved system's chunking and embedding indexes using the provided Jupyter notebook:
+
+\paragraph{Using chunk\_and\_embed\_chunk.ipynb}
+
+The notebook \texttt{notebooks/chunk\_and\_embed\_chunk.ipynb} automates the complete indexing pipeline for the improved RAG system. It performs the following operations:
+
+\begin{enumerate}
+\item \textbf{Legal Document Chunking:} Processes all cleaned data from \texttt{Dataset/export\_final/} using the tier-based \texttt{LegalChunker} with optimal parameters (max\_tokens=450, overlap=60).
+
+\item \textbf{Table Processing:} Renders structured JSON tables from \texttt{Dataset/export\_final/tables/} into searchable text chunks while preserving table structure.
+
+\item \textbf{Dense Embedding Generation:} Creates 384-dimensional embeddings using \texttt{intfloat/multilingual-e5-small} model with GPU acceleration (batch\_size=32).
+
+\item \textbf{BM25 Lexical Index:} Builds character 3-gram tokenization index for Vietnamese text using \texttt{BM25Indexer}.
+
+\item \textbf{Index Persistence:} Saves all indexes to \texttt{legal\_rag/indexes/}:
+   \begin{itemize}
+   \item \texttt{embeddings.npy} - Dense embeddings matrix (numpy format)
+   \item \texttt{chunks.pkl} - Processed chunk objects with metadata
+   \item \texttt{bm25\_tokens\_*.npy} - BM25 tokenized corpus (compact format)
+   \item \texttt{config.pkl} - Configuration parameters for reproducibility
+   \end{itemize}
+\end{enumerate}
+
+\paragraph{Execution Steps}
+
+To run the notebook and build indexes:
+
+\begin{lstlisting}[language=bash]
+# Ensure you're in the project root
+cd /path/to/submission
+
+# Launch Jupyter (or use JupyterLab)
+jupyter notebook notebooks/chunk_and_embed_chunk.ipynb
+\end{lstlisting}
+
+Execute all cells sequentially. The notebook will:
+\begin{itemize}
+\item Display GPU availability status
+\item Process $\sim$16,000 legal document sections (header/body/addons)
+\item Generate embeddings with progress bars
+\item Report total chunk count and embedding dimensions
+\item Save all indexes to \texttt{legal\_rag/indexes/}
+\end{itemize}
+
+\textbf{Expected output:} $\sim$8,000--12,000 chunks depending on document length distribution. Processing time: 10--20 minutes on GPU, 60--90 minutes on CPU.
+
+\textbf{Note:} This step replaces the baseline FAISS index build. The improved system uses these pre-computed indexes for both FAISS-only and Hybrid retrieval evaluations.
+
+\subsubsection{Step 4: Build Baseline Index}
+
+Create FAISS index with the old model (\texttt{keepitreal/vietnamese-sbert}) for comparison:
+
+\begin{lstlisting}[language=bash]
+python legal_rag/evaluation/scripts/build_faiss_baseline.py \
+    --documents-dir Dataset/export_1 \
+    --output-dir faiss_db_baseline
+\end{lstlisting}
+
+\subsubsection{Step 5: Run Baseline Evaluation}
+
+Evaluate the old model on the same 150-row subset as in this report:
+
+\begin{lstlisting}[language=bash]
+python legal_rag/evaluation/scripts/eval_baseline.py \
+    --faiss-db faiss_db_baseline \
+    --questions RES.xlsx \
+    --device cuda \
+    --top-k 5 \
+    --max-rows 150
+\end{lstlisting}
+
+\subsubsection{Step 6: Evaluate Improved System (E5 + BM25)}
+
+After building indexes in Step 3, evaluate the improved system using the pre-computed embeddings and BM25 index. The evaluation scripts automatically load indexes from \texttt{legal\_rag/indexes/}.
+
+Run evaluation scripts sequentially:
+
+\begin{lstlisting}[language=bash]
+# 6.1 Evaluate FAISS Only (E5-small dense retrieval)
+python legal_rag/evaluation/scripts/eval_faiss_only.py \
+    --questions RES.xlsx \
+    --device cuda \
+    --max-rows 150
+
+# 6.2 Evaluate Complete Hybrid System (E5 + BM25 + RRF)
+python legal_rag/evaluation/scripts/eval_hybrid_pyvi.py \
+    --questions RES.xlsx \
+    --device cuda \
+    --max-rows 150
+\end{lstlisting}
+
+All generated \texttt{.csv} and \texttt{.jsonl} results are saved in \texttt{legal\_rag/evaluation/results/}. Pandas can be used to calculate summary tables as shown in Section 2.3.
+
+\subsection{Code and Data Availability}
+
+To ensure full reproducibility and facilitate future research, all code, data, and pre-computed indexes are publicly available:
+
+\subsubsection{Source Code Repository}
+
+The complete implementation of this RAG system, including all data processing scripts, evaluation pipelines, and notebooks, is available on GitHub \cite{coderepository}:
+
+\begin{center}
+{\small\url{https://github.com/thompsondd/RAG-based-chatbot-system.git}}
+\end{center}
+
+The repository contains:
+\begin{itemize}
+\item Data preprocessing scripts (\texttt{clean\_documents.py}, \texttt{split\_documents\_v2.py}, \texttt{reformat\_tables\_v2.py})
+\item \texttt{legal\_rag/} package with chunking, embedding, BM25, and hybrid retrieval modules
+\item Jupyter notebooks for index building and experimentation
+\item Evaluation scripts for baseline and improved systems
+\item Configuration files and shell scripts for automated setup
+\end{itemize}
+
+\subsubsection{Dataset and Pre-computed Indexes}
+
+Due to large file sizes, the dataset and pre-computed FAISS indexes are hosted separately on Google Drive:
+
+\begin{center}
+{\small\url{https://drive.google.com/drive/folders/1L8lZ2gAIZPFRIMEj14DVN0IKkMhEyoSI}}
+\end{center}
+
+Available resources include:
+\begin{itemize}
+\item \textbf{Raw and processed legal documents:} 
+
+Three dataset versions: \texttt{Dataset/export\_1/}, \texttt{Dataset/export\_1\_cleaned/}, \texttt{Dataset/export\_final/}
+
+\item \textbf{Question-answer dataset:} 
+
+\texttt{RES.xlsx} (approximately 2,746 Vietnamese legal Q\&A pairs)
+
+\item \textbf{Baseline FAISS index:} 
+
+\texttt{legal\_rag/faiss\_db\_baseline/} 
+
+Dense index using \texttt{keepitreal/vietnamese-sbert} embeddings for baseline comparison
+
+\item \textbf{Improved FAISS index:} 
+
+\texttt{faiss\_db/} 
+
+Dense index using \texttt{intfloat/multilingual-e5-small} embeddings combined with BM25 for hybrid retrieval
+
+\item \textbf{Pre-computed chunks and embeddings:} 
+
+\texttt{legal\_rag/indexes/} 
+
+Includes: \texttt{embeddings.npy}, \texttt{chunks.pkl}, \texttt{bm25\_tokens\_*.npy}
+
+Generated by: \texttt{chunk\_and\_embed\_chunk.ipynb}
+\end{itemize}
+
+\subsubsection{Usage Notes}
+
+Researchers can reproduce results by:
+\begin{enumerate}
+\item Cloning the GitHub repository
+\item Downloading the dataset and indexes from Google Drive
+\item Following the reproduction instructions in Section 3.3
+\item Using the pre-computed indexes directly or rebuilding them using the provided notebooks
+\end{enumerate}
+
+The pre-computed FAISS indexes (\texttt{faiss\_db/} and \texttt{legal\_rag/\allowbreak faiss\_db\_baseline/}) allow immediate evaluation without re-running the computationally expensive embedding generation process (10--20 minutes on GPU). This is particularly useful for researchers who wish to experiment with different retrieval strategies, prompt engineering, or evaluation metrics without rebuilding the entire pipeline.
+
+\section{Conclusion}
+
+This report demonstrates a comprehensive approach to building an effective RAG system for Vietnamese legal documents. Through careful data preprocessing, hybrid retrieval combining dense and sparse methods, and refined prompt engineering, we achieved substantial improvements across all evaluation metrics compared to the baseline system.
+
+The key findings are:
+
+\begin{enumerate}
+    \item \textbf{Data quality matters:} The three-stage preprocessing pipeline with legal structure-aware chunking significantly improves retrieval accuracy.
+    
+    \item \textbf{Hybrid retrieval is essential for legal text:} Combining semantic understanding (E5) with exact matching (BM25 + PyVi) provides the best of both worlds - semantic relevance and lexical precision.
+    
+    \item \textbf{Prompt engineering reduces hallucination:} Grounded generation with explicit citation requirements ensures legally sound answers.
+    
+    \item \textbf{Vietnamese-specific optimizations are crucial:} PyVi tokenization preserves compound words, dramatically improving BM25 performance on Vietnamese text.
+\end{enumerate}
+
+Future work could explore larger language models, fine-tuning on legal domain data, and extending the system to other Vietnamese legal document types beyond banking regulations.
+
+% ===========================
+% REFERENCES
+% ===========================
+\newpage
+\section*{References}
+\addcontentsline{toc}{section}{References}
+
+\begin{thebibliography}{10}
+
+\bibitem{wang2022text}
+Wang, L., Yang, N., Huang, X., Jiao, B., Yang, L., Jiang, D., ... \& Wei, F. (2022).
+\textit{Text embeddings by weakly-supervised contrastive pre-training}.
+arXiv preprint arXiv:2212.03533.
+
+\bibitem{robertson2009probabilistic}
+Robertson, S., \& Zaragoza, H. (2009).
+\textit{The probabilistic relevance framework: BM25 and beyond}.
+Foundations and Trends in Information Retrieval, 3(4), 333-389.
+
+\bibitem{cormack2009reciprocal}
+Cormack, G. V., Clarke, C. L., \& Buettcher, S. (2009).
+\textit{Reciprocal rank fusion outperforms condorcet and individual rank learning methods}.
+In Proceedings of the 32nd international ACM SIGIR conference (pp. 758-759).
+
+\bibitem{lewis2020retrieval}
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., ... \& Kiela, D. (2020).
+\textit{Retrieval-augmented generation for knowledge-intensive nlp tasks}.
+Advances in Neural Information Processing Systems, 33, 9459-9474.
+
+\bibitem{langchain}
+LangChain Development Team. (2023).
+\textit{LangChain: Building applications with LLMs through composability}.
+\url{https://github.com/langchain-ai/langchain}
+
+\bibitem{faiss}
+Johnson, J., Douze, M., \& Jégou, H. (2019).
+\textit{Billion-scale similarity search with GPUs}.
+IEEE Transactions on Big Data, 7(3), 535-547.
+
+\bibitem{pyvi}
+Vu, X. S. (2018).
+\textit{PyVi: Python Vietnamese NLP Toolkit}.
+\url{https://github.com/trungtv/pyvi}
+
+\bibitem{qwen}
+Bai, J., Bai, S., Chu, Y., Cui, Z., Dang, K., Deng, X., ... \& Zhu, J. (2023).
+\textit{Qwen technical report}.
+arXiv preprint arXiv:2309.16609.
+
+\bibitem{sentence-transformers}
+Reimers, N., \& Gurevych, I. (2019).
+\textit{Sentence-bert: Sentence embeddings using siamese bert-networks}.
+arXiv preprint arXiv:1908.10084.
+
+\bibitem{coderepository}
+Nguyễn, H. H. Đ. (2026).
+\textit{RAG-based Chatbot System: Vietnamese Legal Document Question Answering}.
+GitHub repository.
+\url{https://github.com/thompsondd/RAG-based-chatbot-system}
+
+\end{thebibliography}
+
+\end{document}
